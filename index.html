@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snake</title>
+<body style="margin:0; background:#0d1117; text-align:center">
+<canvas id="game" width="400" height="400"
+  style="max-width:100%; touch-action:none; background:#161b22"></canvas>
+<script>
+const c = document.getElementById("game");
+const ctx = c.getContext("2d");
+let snake, dir, next, food, score, over;
+
+function placeFood() {
+  do {
+    food = { x: Math.floor(Math.random() * 20),
+             y: Math.floor(Math.random() * 20) };
+  } while (snake.some(p => p.x === food.x && p.y === food.y));
+}
+
+function reset() {
+  snake = [{ x: 10, y: 10 }];
+  dir = next = { x: 1, y: 0 };
+  score = 0;
+  over = false;
+  placeFood();
+}
+
+function turn(x, y) {
+  if (x !== -dir.x || y !== -dir.y) next = { x, y };  // no U-turns
+}
+
+document.addEventListener("keydown", e => {
+  const keys = { ArrowUp: [0, -1], ArrowDown: [0, 1],
+                 ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+  if (keys[e.key]) { e.preventDefault(); turn(...keys[e.key]); }
+  if (e.key === "Enter" && over) reset();
+});
+
+let start;
+c.addEventListener("pointerdown", e => start = e);
+c.addEventListener("pointerup", e => {
+  if (over) { reset(); return; }
+  const dx = e.clientX - start.clientX, dy = e.clientY - start.clientY;
+  if (Math.abs(dx) + Math.abs(dy) < 20) return;
+  if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0);
+  else turn(0, Math.sign(dy));
+});
+
+function step() {
+  if (over) return;
+  dir = next;
+  const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+  const hitWall = head.x < 0 || head.x > 19 || head.y < 0 || head.y > 19;
+  const hitSelf = snake.some(p => p.x === head.x && p.y === head.y);
+  if (hitWall || hitSelf) { over = true; return; }
+  snake.unshift(head);
+  if (head.x === food.x && head.y === food.y) { score++; placeFood(); }
+  else snake.pop();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, 400, 400);
+  ctx.fillStyle = "#f85149";
+  ctx.fillRect(food.x * 20, food.y * 20, 18, 18);
+  ctx.fillStyle = "#3fb950";
+  for (const p of snake) ctx.fillRect(p.x * 20, p.y * 20, 18, 18);
+  ctx.fillStyle = "#e6edf3";
+  ctx.font = "18px Arial";
+  ctx.textAlign = "center";
+  ctx.fillText("Score: " + score, 200, 20);
+  if (over) ctx.fillText("Game over! Press Enter or tap", 200, 200);
+}
+
+reset();
+draw();
+setInterval(() => { step(); draw(); }, 130);
+</script>
